@@ -1,4 +1,9 @@
 data_raw/
+lakehouse/
+.venv/
+.hadoop/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+spark-warehouse/
+derby.log
