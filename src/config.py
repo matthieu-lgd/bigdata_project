@@ -3,6 +3,7 @@ Shared configuration and SparkSession builder for the Urban Bike-Sharing Lakehou
 Supports local execution (default, without Onyxia) and optional Onyxia S3 mode.
 """
 
+import glob
 import os
 import pyspark
 from pyspark.sql import SparkSession
@@ -53,18 +54,22 @@ def create_spark_session(app_name: str) -> SparkSession:
             )
 
     paths = get_paths()
-    spark_minor = ".".join(pyspark.__version__.split(".")[:2])
-    iceberg_artifacts = {
-        "4.1": "org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.11.0",
-        "4.0": "org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.11.0",
-        "3.5": "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2",
-    }
-    iceberg_pkg = iceberg_artifacts.get(
-        spark_minor, "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2"
-    )
+    spark_ver = pyspark.__version__
+    if spark_ver.startswith("4.0"):
+        iceberg_pkg = "org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.11.0"
+    elif spark_ver.startswith("4."):
+        iceberg_pkg = "org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.11.0"
+    else:
+        iceberg_pkg = "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2"
+
     packages = [iceberg_pkg]
     if IS_ONYXIA:
-        packages.append("org.apache.hadoop:hadoop-aws:3.3.4")
+        spark_home = os.environ.get("SPARK_HOME", "/opt/spark")
+        has_hadoop_aws = bool(glob.glob(os.path.join(spark_home, "jars", "*hadoop-aws*.jar")))
+        if not has_hadoop_aws:
+            packages.append("org.apache.hadoop:hadoop-aws:3.3.4")
+
+    print(f"PySpark {spark_ver} | Packages: {','.join(packages)}")
 
     builder = (
         SparkSession.builder
