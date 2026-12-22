@@ -8,16 +8,12 @@ PYTHON_BIN="python3"
 SPARK_VER=$(python3 -c "import pyspark; print(pyspark.__version__)" 2>/dev/null || echo "")
 if [[ "$SPARK_VER" =~ ^4\.[2-9] ]]; then
     echo "Detected PySpark $SPARK_VER (no official Iceberg runtime yet). Setting up Spark 4.1.4 venv..."
+    unset SPARK_HOME PYTHONPATH
     VENV_DIR="/tmp/venv-spark41"
-    if [[ ! -x "$VENV_DIR/bin/python" ]]; then
-        python3 -m venv "$VENV_DIR"
+    if [[ ! -x "$VENV_DIR/bin/python" ]] || ! "$VENV_DIR/bin/python" -c "import pyspark, duckdb" 2>/dev/null; then
+        python3 -m venv --clear "$VENV_DIR"
         "$VENV_DIR/bin/pip" install --quiet --upgrade pip
         "$VENV_DIR/bin/pip" install --quiet "pyspark==4.1.4" duckdb
-    fi
-    unset SPARK_HOME
-    if [[ -n "${PYTHONPATH:-}" ]]; then
-        PYTHONPATH=$(echo "$PYTHONPATH" | tr ':' '\n' | grep -v '/opt/spark' | paste -sd ':' -)
-        export PYTHONPATH
     fi
     PYTHON_BIN="$VENV_DIR/bin/python"
 fi
