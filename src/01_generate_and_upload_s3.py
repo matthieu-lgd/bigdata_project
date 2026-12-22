@@ -7,6 +7,7 @@ with controlled data quality anomalies, saves locally, and uploads to Onyxia S3.
 import csv
 import os
 import random
+import shutil
 import subprocess
 from datetime import datetime, timedelta
 
@@ -155,9 +156,9 @@ print(f"Generated {trips_path}: {len(rows)} rows ({trips_size_mb:.2f} MB)")
 print(f"Total raw dataset size: {total_mb:.2f} MB (Constraint: 1 MB - 5 MB)")
 print("Injected anomalies summary:", anomalies_stats)
 
-# 3. Upload to Onyxia S3 if running inside Onyxia cluster
+# 3. Upload to Onyxia S3 if running inside Onyxia cluster, otherwise stage to local Bronze layer
 bucket = os.environ.get("KUBERNETES_NAMESPACE")
-if bucket:
+if bucket and os.environ.get("AWS_S3_ENDPOINT"):
     s3_prefix = f"s3://{bucket}/project/bronze"
     print(f"Uploading raw files to {s3_prefix}/ ...")
     subprocess.run(["aws", "s3", "cp", stations_path, f"{s3_prefix}/stations.csv"], check=True)
@@ -165,4 +166,8 @@ if bucket:
     subprocess.run(["aws", "s3", "ls", f"{s3_prefix}/"], check=True)
     print("Upload to Onyxia S3 complete.")
 else:
-    print("KUBERNETES_NAMESPACE not set: skipping automatic S3 upload (local generation only).")
+    bronze_dir = os.path.join("lakehouse", "bronze")
+    os.makedirs(bronze_dir, exist_ok=True)
+    shutil.copy2(stations_path, os.path.join(bronze_dir, "stations.csv"))
+    shutil.copy2(trips_path, os.path.join(bronze_dir, "trips.csv"))
+    print(f"Local mode (without Onyxia): staged raw files to {os.path.abspath(bronze_dir)}")
