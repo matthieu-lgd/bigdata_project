@@ -4,6 +4,7 @@ Supports local execution (default, without Onyxia) and optional Onyxia S3 mode.
 """
 
 import os
+import pyspark
 from pyspark.sql import SparkSession
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -52,7 +53,12 @@ def create_spark_session(app_name: str) -> SparkSession:
             )
 
     paths = get_paths()
-    packages = ["org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2"]
+    iceberg_pkg = (
+        "org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.11.0"
+        if pyspark.__version__.startswith("4.")
+        else "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2"
+    )
+    packages = [iceberg_pkg]
     if IS_ONYXIA:
         packages.append("org.apache.hadoop:hadoop-aws:3.3.4")
 
