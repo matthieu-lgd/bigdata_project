@@ -64,10 +64,11 @@ def create_spark_session(app_name: str) -> SparkSession:
 
     packages = [iceberg_pkg]
     if IS_ONYXIA:
-        spark_home = os.environ.get("SPARK_HOME", "/opt/spark")
+        spark_home = os.environ.get("SPARK_HOME") or os.path.dirname(pyspark.__file__)
         has_hadoop_aws = bool(glob.glob(os.path.join(spark_home, "jars", "*hadoop-aws*.jar")))
         if not has_hadoop_aws:
-            packages.append("org.apache.hadoop:hadoop-aws:3.3.4")
+            hadoop_aws_ver = "3.4.1" if spark_ver.startswith("4.") else "3.3.4"
+            packages.append(f"org.apache.hadoop:hadoop-aws:{hadoop_aws_ver}")
 
     print(f"PySpark {spark_ver} | Packages: {','.join(packages)}")
 
