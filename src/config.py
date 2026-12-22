@@ -53,10 +53,14 @@ def create_spark_session(app_name: str) -> SparkSession:
             )
 
     paths = get_paths()
-    iceberg_pkg = (
-        "org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.11.0"
-        if pyspark.__version__.startswith("4.")
-        else "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2"
+    spark_minor = ".".join(pyspark.__version__.split(".")[:2])
+    iceberg_artifacts = {
+        "4.1": "org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.11.0",
+        "4.0": "org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.11.0",
+        "3.5": "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2",
+    }
+    iceberg_pkg = iceberg_artifacts.get(
+        spark_minor, "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2"
     )
     packages = [iceberg_pkg]
     if IS_ONYXIA:
